@@ -26,14 +26,7 @@ body.immersive #panel{display:none}body.immersive .top,body.immersive .stats{dis
 </div>
 <section id="panel">
 <div class="row"><button id="run" class="primary">Ⅱ Szünet</button><button id="reset">↺ Újrakezdés</button><button id="full" class="primary">⛶ WINAMP NÉZET</button><label>Látvány</label><select id="mode"><option value="life">Digitális élet</option><option value="milkdrop">MilkDrop fraktál</option><option value="tunnel">Neon alagút</option><option value="wave">Hanghullám</option></select></div>
-<div class="row musicrow"><select id="track" class="grow" aria-label="Klasszikus zene"><option value="">♫ Válassz zenét…</option>
-<option value="bach">Bach — Csellószvit I. Prelude · Pablo Casals</option>
-<option value="chopin">Chopin — Nocturne Op. 9 No. 2 · CC0 felvétel</option>
-<option value="mozart">Mozart — Klarinétverseny K.622 · I. Allegro</option>
-<option value="beethoven">Beethoven — 5. szimfónia · II. Andante</option>
-<option value="vivaldi">Vivaldi — Négy évszak: Tél · I. Allegro</option>
-<option value="handel">Händel — klasszikus barokk válogatás</option>
-</select><button id="play" class="primary">▶ LEJÁTSZÁS</button><button id="stop">■</button></div>
+<div class="row musicrow"><select id="track" class="grow" aria-label="Klasszikus zene"><option value="">♫ Válassz zenét…</option><option value="bach">Bach — Csellószvit I. Prelude · Pablo Casals</option><option value="bach2">Bach — Csellószvit I. Allemande · Casals</option><option value="bach3">Bach — Csellószvit I. Sarabande · Casals</option><option value="chopin">Chopin — Nocturne Op. 9 No. 2 · CC0</option><option value="mozart">Mozart — Klarinétverseny K.622 · I. Allegro</option><option value="vivaldi">Vivaldi — Négy évszak: Tél · I. Allegro</option></select><button id="play" class="primary">▶ LEJÁTSZÁS</button><button id="stop">■</button></div>
 <div class="row"><span id="trackname" class="trackname">A lejátszás indításához válassz művet. A hang a vizualizációt is vezérli.</span></div>
 <div class="row"><label>Hangerő</label><input id="volume" type="range" min="0" max="1" step=".01" value=".75"><span id="volv" class="pill">75%</span><label>Hangreakció</label><input id="react" type="range" min="0" max="2" step=".05" value="1.25"><span id="reactv" class="pill">1.25×</span><div class="meter"><i id="meterbar"></i></div></div>
 <div class="row"><label>Kezdő populáció</label><input id="count" type="number" min="10" max="400" value="90"><label>Erőforrás</label><input id="regen" type="range" min=".2" max="3" step=".1" value="1"><label>Mutáció</label><input id="mut" type="range" min="0" max=".3" step=".01" value=".06"><label>Ivaros arány</label><input id="ratio" type="range" min="0" max="100" value="45"><label>Utód</label><input id="offspring" type="range" min="1" max="3" step="1" value="2"></div>
@@ -49,12 +42,12 @@ let W=0,H=0,dpr=1,agents=[],food=[],running=true,sim=0,last=0,births=0,deaths=0,
 let audioCtx=null,analyser=null,source=null,bins=null,wave=null,level=0,bass=0,mid=0,treble=0,audioURL=null;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const tracks={
-bach:{name:'Bach — Csellószvit I. Prelude, Pablo Casals (1929–39)',file:'Bach - Cello Suite no. 1 in G major, BWV 1007 - I. Prélude.ogg',license:'EU public domain'},
-chopin:{name:'Chopin — Nocturne Op. 9 No. 2 (CC0)',file:'Chopin Nocturne No. 2 in E Flat Major, Op. 9.ogg',license:'CC0 1.0'},
-mozart:{name:'Mozart — Klarinétverseny K.622, I. Allegro',file:'Mozart Clarinet Concert - 1. Allegro.ogg',license:'CC BY-SA 3.0 / OAL'},
-beethoven:{name:'Beethoven — 5. szimfónia, II. Andante con moto',file:'Ludwig van Beethoven - Symphonie 5 c-moll - 2. Andante con moto.ogg',license:'Wikimedia Commons – ellenőrizendő fájllicenc'},
-vivaldi:{name:'Vivaldi — Négy évszak: Tél, I. Allegro non molto',file:'Vivaldi - Four Seasons 4 Winter mvt 1 Allegro non molto - John Harrison violin.oga',license:'Wikimedia Commons – szabad felhasználás jelöléssel'},
-handel:{name:'Händel — Messias (válogatott részlet)',file:'Handel Messiah Hallelujah Chorus.ogg',license:'Wikimedia Commons – forráslicenc ellenőrzendő'}
+bach:{name:'Bach — Csellószvit I. Prelude · Pablo Casals',url:'https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9d/Bach_-_Cello_Suite_no._1_in_G_major%2C_BWV_1007_-_I._Pr%C3%A9lude.ogg/Bach_-_Cello_Suite_no._1_in_G_major%2C_BWV_1007_-_I._Pr%C3%A9lude.ogg.mp3',license:'EU közkincs'},
+bach2:{name:'Bach — Csellószvit I. Allemande · Pablo Casals',file:'Bach - Cello Suite no. 1 in G major, BWV 1007 - II. Allemande.ogg',license:'EU közkincs'},
+bach3:{name:'Bach — Csellószvit I. Sarabande · Pablo Casals',file:'Bach - Cello Suite no. 1 in G major, BWV 1007 - IV. Sarabande.ogg',license:'EU közkincs'},
+chopin:{name:'Chopin — Nocturne Op. 9 No. 2 · Peter Johnston',url:'https://upload.wikimedia.org/wikipedia/commons/transcoded/0/04/Chopin_Nocturne_No._2_in_E_Flat_Major%2C_Op._9.ogg/Chopin_Nocturne_No._2_in_E_Flat_Major%2C_Op._9.ogg.mp3',license:'CC0 1.0'},
+mozart:{name:'Mozart — Klarinétverseny K.622 · I. Allegro',file:'Mozart Clarinet Concert - 1. Allegro.ogg',license:'CC BY-SA 3.0 / OAL'},
+vivaldi:{name:'Vivaldi — Négy évszak: Tél · I. Allegro non molto',file:'Vivaldi - Four Seasons 4 Winter mvt 1 Allegro non molto - John Harrison violin.oga',license:'CC BY-SA'}
 };
 function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);if(!food.length)makeFood()}
 function makeFood(){food=[];for(let i=0;i<Math.floor(W*H/4200);i++)food.push({x:rnd(0,W),y:rnd(0,H),n:rnd(8,20)})}
@@ -74,7 +67,7 @@ function drawTunnel(){background();ctx.save();ctx.translate(W/2,H/2);ctx.globalC
 function drawWave(){background();if(!wave)return;ctx.beginPath();for(let i=0;i<wave.length;i++){let x=i/(wave.length-1)*W,y=H/2+(wave[i]-128)/128*H*.38*(1+level*+$('react').value);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle='#6beaff';ctx.lineWidth=2+level*4;ctx.shadowBlur=18+level*30;ctx.shadowColor='#6beaff';ctx.stroke();ctx.shadowBlur=0}
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(.05,(now-last)/1000||.016);last=now;if(running){let total=dt*speed,parts=Math.ceil(total/.02);for(let i=0;i<parts;i++)update(total/parts)}readAudio();if(mode==='life')drawLife();else if(mode==='milkdrop')drawMilkdrop();else if(mode==='tunnel')drawTunnel();else drawWave();if(Math.floor(now/250)!==Math.floor((now-dt*1000)/250))stats()}
 function initAudio(){if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();analyser=audioCtx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.78;bins=new Uint8Array(analyser.frequencyBinCount);wave=new Uint8Array(analyser.fftSize);source=audioCtx.createMediaElementSource($('audio'));source.connect(analyser);analyser.connect(audioCtx.destination)}}
-function setTrack(key){let t=tracks[key];if(!t)return;$('audio').pause();$('audio').src='https://commons.wikimedia.org/wiki/Special:Redirect/file/'+encodeURIComponent(t.file);$('audio').load();$('trackname').textContent=t.name+' · '+t.license;$('miniTitle').textContent=t.name}
+function setTrack(key){let t=tracks[key];if(!t)return;$('audio').pause();$('audio').src=t.url||('https://commons.wikimedia.org/wiki/Special:Redirect/file/'+encodeURIComponent(t.file));$('audio').load();$('trackname').textContent=t.name+' · '+t.license+' · Wikimedia Commons';$('miniTitle').textContent=t.name}
 $('track').onchange=e=>setTrack(e.target.value);
 $('play').onclick=async()=>{try{if(!$('audio').src){if(!$('track').value){$('track').value='bach';setTrack('bach')}else return}initAudio();if(audioCtx.state==='suspended')await audioCtx.resume();await $('audio').play();$('play').textContent='Ⅱ SZÜNET';$('miniPlay').textContent='Ⅱ'}catch(e){$('trackname').textContent='A hang nem indult el. Válassz másik felvételt, vagy próbáld újra.'}};
 $('miniPlay').onclick=()=>{if($('audio').paused)$('play').click();else $('audio').pause()};
