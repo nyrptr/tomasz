@@ -22,7 +22,7 @@ body.immersive #panel{display:none}body.immersive .top,body.immersive .stats{dis
 <div class="top"><div class="brand">MimoGrow <b>✿</b> / MUSIC · VISUALS · LIFE</div><div class="status" id="status">MIMOGROW · ÉLŐ VILÁG</div></div>
 <div class="stats">
 <div class="stat"><strong id="pop">0</strong><small>Élő egyed</small></div><div class="stat"><strong id="asex">0</strong><small>Ivartalan</small></div><div class="stat"><strong id="sex">0</strong><small>Ivaros</small></div>
-<div class="stat"><strong id="birth">0</strong><small>Születések</small></div><div class="stat"><strong id="death">0</strong><small>Halálozások</small></div><div class="stat"><strong id="diversity">0</strong><small>Genetikai változatosság</small></div>
+<div class="stat"><strong id="birth">0</strong><small>Születések</small></div><div class="stat"><strong id="death">0</strong><small>Halálozások</small></div><div class="stat"><strong id="diversity">0</strong><small>Genetikai változatosság</small></div><div class="stat"><strong id="colonies">0</strong><small>Kolóniák</small></div><div class="stat"><strong id="forms">0</strong><small>Kialakult formák</small></div>
 </div>
 <section id="panel">
 <div class="row"><button id="run" class="primary">Ⅱ Szünet</button><button id="empty">○ Üres világ</button><button id="seed">✦ Első sejt</button><button id="reset">↺ Újrakezdés</button><button id="full" class="primary">⛶ TELJES KÉPERNYŐ</button><label>Látvány</label><select id="mode"><option value="life">Digitális élet</option><option value="milkdrop">MilkDrop fraktál</option><option value="tunnel">Neon alagút</option><option value="wave">Hanghullám</option></select></div>
@@ -38,9 +38,10 @@ body.immersive #panel{display:none}body.immersive .top,body.immersive .stats{dis
 <script>
 
 
+
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('visual'),ctx=canvas.getContext('2d');
-let W=0,H=0,dpr=1,agents=[],food=[],bonds=[],running=true,sim=0,last=0,births=0,deaths=0,mode='life',speed=1,regen=1,mutation=.06,ratio=.45,offspring=2,autoSeed=false,synthOn=false,synthTimer=null,synthOsc=[],synthGain=null,noteStep=0;
+let W=0,H=0,dpr=1,agents=[],food=[],bonds=[],colonyData=[],formSeen=new Set(),running=true,sim=0,last=0,births=0,deaths=0,mode='life',speed=1,regen=1,mutation=.06,ratio=.45,offspring=2,autoSeed=false,synthOn=false,synthTimer=null,synthOsc=[],synthGain=null,noteStep=0;
 let audioCtx=null,analyser=null,source=null,bins=null,wave=null,level=0,bass=0,mid=0,treble=0,audioURL=null;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
 const tracks={
@@ -55,9 +56,9 @@ function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight
 function makeFood(){food=[];for(let i=0;i<Math.floor(W*H/9000);i++)food.push({x:rnd(0,W),y:rnd(0,H),n:rnd(10,20),age:rnd(0,20),spread:rnd(2,7),hue:rnd(28,48)})}
 function genes(t){return{type:t,role:Math.random()<.13?2:(Math.random()<.25?1:0),speed:rnd(17,30),eff:rnd(.8,1.25),size:rnd(2,4),hue:t?rnd(315,345):rnd(175,205),life:rnd(100,175),form:Math.floor(rnd(0,5)),arms:Math.floor(rnd(3,8)),cells:Math.floor(rnd(3,9)),curl:rnd(.3,1.8),adhesion:rnd(.35,1),signal:rnd(.2,1),metabolism:rnd(.75,1.25)}}
 function agent(x,y,g,e=55,gen=0){return{x,y,vx:rnd(-1,1),vy:rnd(-1,1),g:{...g},energy:e,age:0,gen,cool:rnd(3,9),phase:rnd(0,6.28),alive:true,bonded:0}}
-function reset(){agents=[];food=[];bonds=[];births=0;deaths=0;sim=0;autoSeed=false;makeFood();let n=clamp(+$('count').value||90,10,400);for(let i=0;i<n;i++)agents.push(agent(rnd(10,W-10),rnd(60,H-60),genes(Math.random()<ratio?1:0),rnd(40,85)));stats()} 
-function emptyWorld(){agents=[];food=[];bonds=[];births=0;deaths=0;sim=0;autoSeed=false;makeFood();stats();$('status').textContent='ÜRES VILÁG · VÁRJA AZ ELSŐ ÉLETET'}
-function seedLife(){if(!food.length)makeFood();agents=[agent(W*.5,H*.5,genes(0),100,0)];agents[0].g.eff=1.65;agents[0].g.life=240;agents[0].cool=0;autoSeed=true;running=true;$('run').textContent='Ⅱ Szünet';stats();$('status').textContent='AZ ELSŐ SEJT FEJLŐDNI KEZD'}
+function reset(){agents=[];food=[];bonds=[];colonyData=[];formSeen=new Set();births=0;deaths=0;sim=0;autoSeed=false;makeFood();let n=clamp(+$('count').value||90,10,400);for(let i=0;i<n;i++)agents.push(agent(rnd(10,W-10),rnd(60,H-60),genes(Math.random()<ratio?1:0),rnd(40,85)));stats()} 
+function emptyWorld(){agents=[];food=[];bonds=[];colonyData=[];formSeen=new Set();births=0;deaths=0;sim=0;autoSeed=false;makeFood();stats();$('status').textContent='ÜRES VILÁG · VÁRJA AZ ELSŐ ÉLETET'}
+function seedLife(){if(!food.length)makeFood();bonds=[];colonyData=[];formSeen=new Set();agents=[agent(W*.5,H*.5,genes(0),100,0)];agents[0].g.eff=1.65;agents[0].g.life=240;agents[0].cool=0;autoSeed=true;running=true;$('run').textContent='Ⅱ Szünet';stats();$('status').textContent='AZ ELSŐ SEJT FEJLŐDNI KEZD'}
 function mutate(a,b,t){let g={type:t,role:Math.random()<mutation*.12?Math.floor(rnd(0,3)):(b&&Math.random()<.5?b.role:a.role)};for(const k of ['speed','eff','size','hue','life','arms','cells','curl','adhesion','signal','metabolism']){let v=b?(a[k]+b[k])/2:a[k],s={speed:9,eff:.28,size:1.1,hue:85,life:38,adhesion:.25,signal:.3,metabolism:.2}[k]||.3;g[k]=v+rnd(-1,1)*mutation*s}g.speed=clamp(g.speed,8,60);g.eff=clamp(g.eff,.35,1.8);g.size=clamp(g.size,1.7,6);g.hue=(g.hue+360)%360;g.life=clamp(g.life,55,240);g.form=(Math.random()<mutation*.9?Math.floor(rnd(0,5)):(b&&Math.random()<.5?b.form:a.form));g.arms=Math.round(clamp(g.arms,2,12));g.cells=Math.round(clamp(g.cells,2,14));g.curl=clamp(g.curl,.2,2.8);g.adhesion=clamp(g.adhesion,.05,1.5);g.signal=clamp(g.signal,.05,1.5);g.metabolism=clamp(g.metabolism,.5,1.8);return g}
 function reproduce(a,b){if(agents.length>650)return;if(!b){if(a.energy<82)return;a.energy-=42;agents.push(agent(a.x+rnd(-10,10),a.y+rnd(-10,10),mutate(a.g,null,0),46,a.gen+1));births++;a.cool=rnd(12,18)}else{if(a.energy<68||b.energy<68)return;let n=offspring;a.energy-=15+n*10;b.energy-=15+n*10;for(let i=0;i<n;i++){agents.push(agent((a.x+b.x)/2+rnd(-12,12),(a.y+b.y)/2+rnd(-12,12),mutate(a.g,b.g,1),42,Math.max(a.gen,b.gen)+1));births++}a.cool=b.cool=rnd(13,20)}}
 function update(dt){
@@ -90,10 +91,25 @@ agents=agents.filter(a=>a.alive);food=food.filter(f=>f.n>.2);
 for(const b of bonds){if(b.a.energy<18||b.b.energy<18)b.age+=dt*3}
 bonds=bonds.filter(b=>b.age<95);
 }
-function stats(){let n=agents.length,as=agents.filter(a=>!a.g.type).length;$('pop').textContent=n;$('status').textContent='MIMOGROW · '+n+' ÉLŐLÉNY · '+structuresCount+' KAPCSOLAT';$('asex').textContent=as;$('sex').textContent=n-as;$('birth').textContent=births;$('death').textContent=deaths;$('diversity').textContent=new Set(agents.map(a=>Math.floor(a.g.hue/10))).size;$('resource').textContent='Erőforrás: '+Math.round(food.reduce((s,f)=>s+f.n,0))}
+function analyzeColonies(){
+const alive=agents.filter(a=>a.alive),parent=new Map(alive.map(a=>[a,a]));
+const find=x=>{let p=parent.get(x);while(p!==parent.get(p))p=parent.get(p);let q=x;while(parent.get(q)!==p){let z=parent.get(q);parent.set(q,p);q=z}return p};
+for(const b of bonds){if(!parent.has(b.a)||!parent.has(b.b))continue;let x=find(b.a),y=find(b.b);if(x!==y)parent.set(x,y)}
+const groups=new Map();for(const a of alive){const root=find(a);if(!groups.has(root))groups.set(root,[]);groups.get(root).push(a)}
+colonyData=[...groups.values()].filter(g=>g.length>=3).map(g=>{let x=g.reduce((s,a)=>s+a.x,0)/g.length,y=g.reduce((s,a)=>s+a.y,0)/g.length;let radius=Math.max(9,...g.map(a=>Math.hypot(a.x-x,a.y-y)+a.g.size*2));return{members:g,x,y,radius,hue:g.reduce((s,a)=>s+a.g.hue,0)/g.length,phase:g.reduce((s,a)=>s+a.phase,0)/g.length}});
+for(const a of alive)formSeen.add([a.g.type,a.g.role,a.g.form,Math.round(a.g.arms/2),Math.round(a.g.cells/3)].join(':'));
+return{colonies:colonyData.length,forms:formSeen.size,connected:[...groups.values()].filter(g=>g.length>=2).length};
+}
+function stats(){let n=agents.length,as=agents.filter(a=>!a.g.type).length,m=analyzeColonies();$('pop').textContent=n;$('status').textContent='MIMOGROW · '+n+' ÉLŐLÉNY · '+bonds.length+' KAPCSOLAT';$('asex').textContent=as;$('sex').textContent=n-as;$('birth').textContent=births;$('death').textContent=deaths;$('diversity').textContent=new Set(agents.map(a=>Math.floor(a.g.hue/10))).size;$('colonies').textContent=m.colonies;$('forms').textContent=m.forms;$('resource').textContent='Erőforrás: '+Math.round(food.reduce((s,f)=>s+f.n,0))}
 function readAudio(){if(!analyser){level*=.92;bass*=.92;mid*=.92;treble*=.92;return}analyser.getByteFrequencyData(bins);analyser.getByteTimeDomainData(wave);let avg=(a,b)=>{let s=0;for(let i=a;i<b;i++)s+=bins[i]||0;return s/Math.max(1,b-a)/255};bass=avg(1,12);mid=avg(12,75);treble=avg(75,220);level=bass*.55+mid*.3+treble*.15;$('meterbar').style.width=Math.round(level*100)+'%'}
 function background(){let g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.8);g.addColorStop(0,'#101b31');g.addColorStop(1,'#02030a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
-function drawStructures(){ctx.save();ctx.globalCompositeOperation='lighter';for(const b of bonds){const a=b.a,c=b.b,d=Math.hypot(a.x-c.x,a.y-c.y),alpha=clamp(1-d/130,.12,.8);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+c.x)/2+Math.sin(b.age)*5,(a.y+c.y)/2+Math.cos(b.age)*5,c.x,c.y);ctx.strokeStyle='hsla('+((a.g.hue+c.g.hue)/2)+',95%,72%,'+alpha+')';ctx.lineWidth=1.2+Math.min(2,b.age*.025);ctx.shadowBlur=10;ctx.shadowColor=ctx.strokeStyle;ctx.stroke()}const degree=new Map();for(const b of bonds){degree.set(b.a,(degree.get(b.a)||0)+1);degree.set(b.b,(degree.get(b.b)||0)+1)}for(const [a,n] of degree){if(n<2)continue;const r=3+a.g.size+n*1.3;ctx.beginPath();ctx.arc(a.x,a.y,r,0,Math.PI*2);ctx.strokeStyle='hsla('+a.g.hue+',100%,75%,.28)';ctx.lineWidth=1;ctx.stroke()}ctx.restore();return bonds.length}
+function drawStructures(){ctx.save();ctx.globalCompositeOperation='lighter';
+// A colony is rendered as a living membrane around a connected group, not as decorative links.
+for(const colony of colonyData){const m=colony.members;if(m.length<3)continue;const ordered=[...m].sort((a,b)=>Math.atan2(a.y-colony.y,a.x-colony.x)-Math.atan2(b.y-colony.y,b.x-colony.x));ctx.beginPath();for(let i=0;i<ordered.length;i++){const a=ordered[i],angle=Math.atan2(a.y-colony.y,a.x-colony.x),rr=Math.hypot(a.x-colony.x,a.y-colony.y)+a.g.size*3+5+Math.sin(colony.phase+i)*2,x=colony.x+Math.cos(angle)*rr,y=colony.y+Math.sin(angle)*rr;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.fillStyle='hsla('+colony.hue+',85%,55%,.035)';ctx.strokeStyle='hsla('+colony.hue+',100%,72%,.34)';ctx.lineWidth=1.3;ctx.shadowBlur=16;ctx.shadowColor=ctx.strokeStyle;ctx.fill();ctx.stroke();
+// Inner cytoplasm strands connect members to the colony's moving center.
+for(let i=0;i<m.length;i++){const a=m[i];ctx.beginPath();ctx.moveTo(colony.x,colony.y);ctx.quadraticCurveTo((a.x+colony.x)/2+Math.sin(a.phase)*5,(a.y+colony.y)/2+Math.cos(a.phase)*5,a.x,a.y);ctx.strokeStyle='hsla('+a.g.hue+',100%,72%,.12)';ctx.lineWidth=.7;ctx.stroke()}}
+for(const b of bonds){const a=b.a,c=b.b,d=Math.hypot(a.x-c.x,a.y-c.y),alpha=clamp(1-d/130,.12,.8);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+c.x)/2+Math.sin(b.age)*5,(a.y+c.y)/2+Math.cos(b.age)*5,c.x,c.y);ctx.strokeStyle='hsla('+((a.g.hue+c.g.hue)/2)+',95%,72%,'+alpha+')';ctx.lineWidth=1.2+Math.min(2,b.age*.025);ctx.shadowBlur=10;ctx.shadowColor=ctx.strokeStyle;ctx.stroke()}
+const degree=new Map();for(const b of bonds){degree.set(b.a,(degree.get(b.a)||0)+1);degree.set(b.b,(degree.get(b.b)||0)+1)}for(const [a,n] of degree){if(n<2)continue;const r=3+a.g.size+n*1.3;ctx.beginPath();ctx.arc(a.x,a.y,r,0,Math.PI*2);ctx.strokeStyle='hsla('+a.g.hue+',100%,75%,.28)';ctx.lineWidth=1;ctx.stroke()}ctx.restore();return bonds.length}
 let structuresCount=0;function drawPlant(p){const age=Math.min(1,(p.age||0)/18),r=2+Math.min(5,p.n*.18);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.sin((p.age||0)*.7)*.12);ctx.strokeStyle='hsla('+(p.hue||38)+',95%,66%,.9)';ctx.fillStyle='hsla('+(p.hue||38)+',95%,62%,.72)';ctx.lineWidth=1.2;ctx.shadowBlur=8;ctx.shadowColor=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(0,3);ctx.lineTo(0,-r*2-age*5);ctx.stroke();for(let i=0;i<3;i++){let y=-r*(.7+i*.65)-age*3;for(let side of [-1,1]){ctx.beginPath();ctx.ellipse(side*(r+i*1.5),y,r*.8,r*.35,side*.5,0,Math.PI*2);ctx.fill()}}ctx.beginPath();ctx.arc(0,-r*2-age*5,r*.55,0,Math.PI*2);ctx.fill();ctx.restore()}
 function drawCreature(a){const g=a.g,r=g.size*(.8+clamp(a.energy/100,0,1)*.4),c=g.role===2?'hsl(8,95%,62%)':g.role===1?'hsl(48,95%,65%)':'hsl('+g.hue+',92%,62%)',phase=a.phase;ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(a.vy,a.vx));ctx.globalCompositeOperation='lighter';ctx.shadowBlur=9;ctx.shadowColor=c;ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=1.3;
 if(g.form===0){ctx.beginPath();for(let i=0;i<=24;i++){let t=i/24*Math.PI*2,rr=r*(1+.18*Math.sin(t*3+phase)+.1*Math.cos(t*5-phase));let x=Math.cos(t)*rr,y=Math.sin(t)*rr*.78;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.fill();ctx.stroke()}
@@ -121,6 +137,7 @@ $('count').onchange=()=>{$('count').value=clamp(+$('count').value||90,10,400);re
 $('audio').addEventListener('error',()=>{$('trackname').textContent='Ez a fájl most nem érhető el. Válassz másik zenét.'});
 window.addEventListener('resize',resize);resize();reset();$('audio').volume=.75;requestAnimationFrame(frame);
 })();
+
 
 
 </script></body></html>
