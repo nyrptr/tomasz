@@ -37,6 +37,7 @@ body.immersive #panel{display:none}body.immersive .top,body.immersive .stats{dis
 <audio id="audio" preload="none" playsinline crossorigin="anonymous"></audio>
 <script>
 
+
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('visual'),ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1,agents=[],food=[],bonds=[],running=true,sim=0,last=0,births=0,deaths=0,mode='life',speed=1,regen=1,mutation=.06,ratio=.45,offspring=2,autoSeed=false,synthOn=false,synthTimer=null,synthOsc=[],synthGain=null,noteStep=0;
@@ -76,7 +77,7 @@ if(!target){for(const f of food){if(f.n<=.5)continue;let d=(f.x-a.x)**2+(f.y-a.y
 if(target){const dx=target.x-a.x,dy=target.y-a.y,d=Math.sqrt(bd)+.01;const force=a.g.speed*dt*(a.g.role===2?1.05:.62);a.vx+=dx/d*force;a.vy+=dy/d*force;if(a.g.role===2&&d<a.g.size+target.g.size+3&&target.g.role!==2){target.alive=false;a.energy+=Math.min(35,target.energy*.65);deaths++}else if(target.n!==undefined&&d<a.g.size+7){const z=Math.min(target.n,dt*6*a.g.eff);target.n-=z;a.energy+=z*1.35}}
 // Nearby creatures exchange chemical signals; compatible neighbors can form stable colonies.
 const gx=Math.floor(a.x/cell),gy=Math.floor(a.y/cell);
-for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const group=near.get((gx+ox)+','+(gy+oy));if(!group)continue;for(const b of group){if(b===a||b.id===a.id||!b.alive)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)+.01;if(d<13){const push=(13-d)*.035*dt;a.vx-=dx/d*push;a.vy-=dy/d*push}
+for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const group=near.get((gx+ox)+','+(gy+oy));if(!group)continue;for(const b of group){if(b===a||!b.alive)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)+.01;if(d<13){const push=(13-d)*.035*dt;a.vx-=dx/d*push;a.vy-=dy/d*push}
 if(d<25&&a.g.role!==2&&b.g.role!==2){const attraction=(a.g.adhesion+b.g.adhesion)*.008*dt;a.vx+=dx/d*attraction;a.vy+=dy/d*attraction;if(d<17&&a.energy>55&&b.energy>55&&a.g.adhesion+b.g.adhesion>1.25&&!bonds.some(q=>(q.a===a&&q.b===b)||(q.a===b&&q.b===a))&&bonds.length<900){bonds.push({a,b,rest:12+Math.random()*5,age:0});a.bonded++;b.bonded++}}}}
 let v=Math.hypot(a.vx,a.vy);if(v>a.g.speed){a.vx=a.vx/v*a.g.speed;a.vy=a.vy/v*a.g.speed}
 a.x=(a.x+a.vx*dt+W)%W;a.y=(a.y+a.vy*dt+H)%H;
@@ -120,5 +121,6 @@ $('count').onchange=()=>{$('count').value=clamp(+$('count').value||90,10,400);re
 $('audio').addEventListener('error',()=>{$('trackname').textContent='Ez a fájl most nem érhető el. Válassz másik zenét.'});
 window.addEventListener('resize',resize);resize();reset();$('audio').volume=.75;requestAnimationFrame(frame);
 })();
+
 
 </script></body></html>
