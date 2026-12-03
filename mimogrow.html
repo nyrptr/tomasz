@@ -40,6 +40,7 @@ body.immersive #panel{display:none}body.immersive .top,body.immersive .stats{dis
 
 
 
+
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('visual'),ctx=canvas.getContext('2d');
 let W=0,H=0,dpr=1,agents=[],food=[],bonds=[],colonyData=[],formSeen=new Set(),running=true,sim=0,last=0,births=0,deaths=0,mode='life',speed=1,regen=1,mutation=.06,ratio=.45,offspring=2,autoSeed=false,synthOn=false,synthTimer=null,synthOsc=[],synthGain=null,noteStep=0;
@@ -61,7 +62,7 @@ function reset(){agents=[];food=[];bonds=[];colonyData=[];formSeen=new Set();bir
 function emptyWorld(){agents=[];food=[];bonds=[];colonyData=[];formSeen=new Set();births=0;deaths=0;sim=0;autoSeed=false;makeFood();stats();$('status').textContent='ÜRES VILÁG · VÁRJA AZ ELSŐ ÉLETET'}
 function seedLife(){if(!food.length)makeFood();bonds=[];colonyData=[];formSeen=new Set();agents=[agent(W*.5,H*.5,genes(0),100,0)];agents[0].g.eff=1.65;agents[0].g.life=240;agents[0].cool=0;autoSeed=true;running=true;$('run').textContent='Ⅱ Szünet';stats();$('status').textContent='AZ ELSŐ SEJT FEJLŐDNI KEZD'}
 function mutate(a,b,t){let g={type:t,role:Math.random()<mutation*.12?Math.floor(rnd(0,3)):(b&&Math.random()<.5?b.role:a.role)};for(const k of ['speed','eff','size','hue','life','arms','cells','curl','adhesion','signal','metabolism']){let v=b?(a[k]+b[k])/2:a[k],s={speed:9,eff:.28,size:1.1,hue:85,life:38,adhesion:.25,signal:.3,metabolism:.2}[k]||.3;g[k]=v+rnd(-1,1)*mutation*s}g.speed=clamp(g.speed,8,60);g.eff=clamp(g.eff,.35,1.8);g.size=clamp(g.size,1.7,6);g.hue=(g.hue+360)%360;g.life=clamp(g.life,55,240);g.form=(Math.random()<mutation*.9?Math.floor(rnd(0,5)):(b&&Math.random()<.5?b.form:a.form));g.arms=Math.round(clamp(g.arms,2,12));g.cells=Math.round(clamp(g.cells,2,14));g.curl=clamp(g.curl,.2,2.8);g.adhesion=clamp(g.adhesion,.05,1.5);g.signal=clamp(g.signal,.05,1.5);g.metabolism=clamp(g.metabolism,.5,1.8);return g}
-function reproduce(a,b){if(agents.length>650)return;if(!b){if(a.energy<82)return;a.energy-=42;agents.push(agent(a.x+rnd(-10,10),a.y+rnd(-10,10),mutate(a.g,null,0),46,a.gen+1));births++;a.cool=rnd(12,18)}else{if(a.energy<68||b.energy<68)return;let n=offspring;a.energy-=15+n*10;b.energy-=15+n*10;for(let i=0;i<n;i++){agents.push(agent((a.x+b.x)/2+rnd(-12,12),(a.y+b.y)/2+rnd(-12,12),mutate(a.g,b.g,1),42,Math.max(a.gen,b.gen)+1));births++}a.cool=b.cool=rnd(13,20)}}
+function reproduce(a,b){if(agents.length>650)return;const n=b?Math.min(3,Math.max(1,offspring)):1;if(!b){if(a.energy<64)return;a.energy-=28;const child=agent(a.x+rnd(-8,8),a.y+rnd(-8,8),mutate(a.g,null,0),42,a.gen+1);child.phase=0;agents.push(child);births++;a.cool=rnd(7,11)}else{if(a.energy<58||b.energy<58)return;a.energy-=n*9+8;b.energy-=n*9+8;for(let i=0;i<n;i++){const x=(a.x+b.x)/2+rnd(-15,15),y=(a.y+b.y)/2+rnd(-15,15),child=agent(x,y,mutate(a.g,b.g,1),40,Math.max(a.gen,b.gen)+1);child.phase=0;agents.push(child);births++}a.cool=b.cool=rnd(9,14)}}
 function update(dt){
 sim+=dt;
 for(const f of food){f.age=(f.age||0)+dt;f.n=Math.min(24,f.n+dt*regen*(.45+bass));f.spread-=dt;if(f.age>7&&f.spread<=0&&food.length<Math.floor(W*H/3000)&&Math.random()<.28){const ang=rnd(0,Math.PI*2),d=rnd(20,46);food.push({x:(f.x+Math.cos(ang)*d+W)%W,y:(f.y+Math.sin(ang)*d+H)%H,n:8,age:0,spread:rnd(8,16),hue:f.hue+rnd(-5,5)});f.spread=rnd(8,16)}}
@@ -85,7 +86,7 @@ let v=Math.hypot(a.vx,a.vy);if(v>a.g.speed){a.vx=a.vx/v*a.g.speed;a.vy=a.vy/v*a.
 a.x=(a.x+a.vx*dt+W)%W;a.y=(a.y+a.vy*dt+H)%H;
 a.energy-=dt*(.65+a.g.size*.1+a.g.speed*.012)*a.g.metabolism/a.g.eff;
 if(a.age>a.g.life||a.energy<=0){a.alive=false;deaths++;continue}
-if(a.g.role!==2&&a.energy>82&&a.cool<=0){if(a.g.type===0)reproduce(a,null);else{let mate=null,md=80**2;for(const b of alive){if(b===a||!b.alive||b.g.type!==1||b.cool>0||b.energy<76)continue;let d=(b.x-a.x)**2+(b.y-a.y)**2;if(d<md){md=d;mate=b}}if(mate)reproduce(a,mate)}}
+if(a.g.role!==2&&a.energy>82&&a.cool<=0){if(a.g.type===0)reproduce(a,null);else{let mate=null,md=115**2;for(const b of alive){if(b===a||!b.alive||b.g.type!==1||b.cool>0||b.energy<76)continue;let d=(b.x-a.x)**2+(b.y-a.y)**2;if(d<md){md=d;mate=b}}if(mate)reproduce(a,mate)}}
 }
 agents=agents.filter(a=>a.alive);food=food.filter(f=>f.n>.2);
 // Slow bond decay allows colonies to split when food or energy becomes scarce.
@@ -111,13 +112,21 @@ for(const colony of colonyData){const m=colony.members;if(m.length<3)continue;co
 for(let i=0;i<m.length;i++){const a=m[i];ctx.beginPath();ctx.moveTo(colony.x,colony.y);ctx.quadraticCurveTo((a.x+colony.x)/2+Math.sin(a.phase)*5,(a.y+colony.y)/2+Math.cos(a.phase)*5,a.x,a.y);ctx.strokeStyle='hsla('+a.g.hue+',100%,72%,.12)';ctx.lineWidth=.7;ctx.stroke()}}
 for(const b of bonds){const a=b.a,c=b.b,d=Math.hypot(a.x-c.x,a.y-c.y),alpha=clamp(1-d/130,.12,.8);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo((a.x+c.x)/2+Math.sin(b.age)*5,(a.y+c.y)/2+Math.cos(b.age)*5,c.x,c.y);ctx.strokeStyle='hsla('+((a.g.hue+c.g.hue)/2)+',95%,72%,'+alpha+')';ctx.lineWidth=1.2+Math.min(2,b.age*.025);ctx.shadowBlur=10;ctx.shadowColor=ctx.strokeStyle;ctx.stroke()}
 const degree=new Map();for(const b of bonds){degree.set(b.a,(degree.get(b.a)||0)+1);degree.set(b.b,(degree.get(b.b)||0)+1)}for(const [a,n] of degree){if(n<2)continue;const r=3+a.g.size+n*1.3;ctx.beginPath();ctx.arc(a.x,a.y,r,0,Math.PI*2);ctx.strokeStyle='hsla('+a.g.hue+',100%,75%,.28)';ctx.lineWidth=1;ctx.stroke()}ctx.restore();return bonds.length}
-let structuresCount=0;function drawPlant(p){const age=Math.min(1,(p.age||0)/18),r=2+Math.min(5,p.n*.18);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.sin((p.age||0)*.7)*.12);ctx.strokeStyle='hsla('+(p.hue||38)+',95%,66%,.9)';ctx.fillStyle='hsla('+(p.hue||38)+',95%,62%,.72)';ctx.lineWidth=1.2;ctx.shadowBlur=8;ctx.shadowColor=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(0,3);ctx.lineTo(0,-r*2-age*5);ctx.stroke();for(let i=0;i<3;i++){let y=-r*(.7+i*.65)-age*3;for(let side of [-1,1]){ctx.beginPath();ctx.ellipse(side*(r+i*1.5),y,r*.8,r*.35,side*.5,0,Math.PI*2);ctx.fill()}}ctx.beginPath();ctx.arc(0,-r*2-age*5,r*.55,0,Math.PI*2);ctx.fill();ctx.restore()}
-function drawCreature(a){const g=a.g,r=g.size*(.8+clamp(a.energy/100,0,1)*.4),c=g.role===2?'hsl(8,95%,62%)':g.role===1?'hsl(48,95%,65%)':'hsl('+g.hue+',92%,62%)',phase=a.phase;ctx.save();ctx.translate(a.x,a.y);ctx.rotate(Math.atan2(a.vy,a.vx));ctx.globalCompositeOperation='lighter';ctx.shadowBlur=9;ctx.shadowColor=c;ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=1.3;
-if(g.form===0){ctx.beginPath();for(let i=0;i<=24;i++){let t=i/24*Math.PI*2,rr=r*(1+.18*Math.sin(t*3+phase)+.1*Math.cos(t*5-phase));let x=Math.cos(t)*rr,y=Math.sin(t)*rr*.78;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.fill();ctx.stroke()}
-else if(g.form===1){for(let i=0;i<g.cells;i++){let t=i/g.cells*Math.PI*2,rr=r*(.75+.25*Math.sin(phase));ctx.beginPath();ctx.arc(Math.cos(t)*rr,Math.sin(t)*rr*.7,r*.48,0,Math.PI*2);ctx.fill()}ctx.beginPath();ctx.arc(0,0,r*.5,0,7);ctx.fill()}
-else if(g.form===2||g.form===3){for(let i=0;i<g.arms;i++){let t=i/g.arms*Math.PI*2+Math.sin(phase)*.2,len=r*(1.5+g.curl);ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(Math.cos(t+.5)*len*.5,Math.sin(t+.5)*len*.5,Math.cos(t-.4)*len*.8,Math.sin(t-.4)*len*.8,Math.cos(t)*len,Math.sin(t)*len);ctx.stroke();ctx.beginPath();ctx.arc(Math.cos(t)*len,Math.sin(t)*len,r*.24,0,7);ctx.fill()}ctx.beginPath();ctx.arc(0,0,r*.7,0,7);ctx.fill()}
-else{for(let i=0;i<g.cells;i++){let t=i*2.399+phase*.18,rr=r*Math.sqrt(i+1)*.55;ctx.beginPath();ctx.ellipse(Math.cos(t)*rr,Math.sin(t)*rr, r*.46,r*.3,t,0,Math.PI*2);ctx.fill()}ctx.beginPath();ctx.arc(0,0,r*.38,0,7);ctx.fill()}
-if(g.role===2){ctx.beginPath();ctx.moveTo(r*1.8,0);ctx.lineTo(r*.7,-r*.55);ctx.lineTo(r*.7,r*.55);ctx.closePath();ctx.fill()}ctx.restore()}
+let structuresCount=0;function drawPlant(p){const energy=clamp(p.n/24,0,1),r=2.2+energy*3.2,phase=(p.age||0)*.8;ctx.save();ctx.translate(p.x,p.y);ctx.globalCompositeOperation='lighter';ctx.rotate(phase*.12);const hue=p.hue||38;ctx.shadowBlur=5+energy*10;ctx.shadowColor='hsla('+hue+',100%,65%,.8)';ctx.fillStyle='hsla('+hue+',100%,72%,'+(.35+energy*.5)+')';ctx.strokeStyle='hsla('+hue+',100%,78%,.7)';ctx.lineWidth=.8;
+for(let i=0;i<5;i++){let a=i*Math.PI*2/5+phase*.18;ctx.beginPath();ctx.ellipse(Math.cos(a)*r*.9,Math.sin(a)*r*.9,r*.8,r*.34,a,0,Math.PI*2);ctx.fill()}
+ctx.beginPath();ctx.arc(0,0,r*.5,0,Math.PI*2);ctx.fillStyle='rgba(255,245,190,.9)';ctx.fill();ctx.stroke();
+ctx.beginPath();ctx.arc(0,0,r+2+Math.sin(phase)*1.5,0,Math.PI*2);ctx.strokeStyle='hsla('+hue+',100%,70%,.22)';ctx.stroke();ctx.restore()}
+function drawCreature(a){const g=a.g,r=g.size*(1+clamp(a.energy/100,0,1)*.45),h=g.hue,c=g.role===2?'#ff648b':g.role===1?'#ffc85c':'hsl('+h+',95%,68%)',phase=a.phase,angle=Math.atan2(a.vy,a.vx);ctx.save();ctx.translate(a.x,a.y);ctx.rotate(angle);ctx.globalCompositeOperation='lighter';ctx.shadowBlur=13;ctx.shadowColor=c;ctx.strokeStyle=c;ctx.fillStyle=c;ctx.lineWidth=1.15;
+// Outer membrane: each lineage has its own silhouette.
+ctx.beginPath();for(let i=0;i<=48;i++){let t=i/48*Math.PI*2,petal=Math.sin(t*g.geneArms+phase*.7)*.13,rr=r*(1+petal+.08*Math.sin(t*3-phase));let x=Math.cos(t)*rr*(g.form===3?1.3:1),y=Math.sin(t)*rr*(g.form===2?.68: .82);if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.globalAlpha=.22;ctx.fill();ctx.globalAlpha=.95;ctx.stroke();
+// Nucleus and inner organelles.
+ctx.beginPath();ctx.ellipse(0,0,r*.38,r*.3,Math.sin(phase)*.2,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.82)';ctx.fill();ctx.fillStyle=c;ctx.globalAlpha=.9;
+for(let i=0;i<Math.max(3,g.cells);i++){let t=i*2.399+phase*.16,rr=r*(.48+.12*Math.sin(phase+i));ctx.beginPath();ctx.ellipse(Math.cos(t)*rr,Math.sin(t)*rr*.7,r*.13,r*.09,t,0,Math.PI*2);ctx.fill()}
+ctx.globalAlpha=1;
+// Flexible cilia/tentacles move independently; genetic arms determine body plan.
+const arms=Math.max(3,Math.min(12,g.arms));for(let i=0;i<arms;i++){let t=i/arms*Math.PI*2,base=r*.78,len=r*(.65+g.curl*.55),wave=Math.sin(phase*1.7+i*2.1)*.22;let sx=Math.cos(t)*base,sy=Math.sin(t)*base*.8,ex=Math.cos(t+wave)*len,ey=Math.sin(t+wave)*len*.85;ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo(Math.cos(t+wave+0.3)*len*.8,Math.sin(t+wave+.3)*len*.8,ex,ey);ctx.strokeStyle=c;ctx.lineWidth=Math.max(.8,r*.12);ctx.stroke();ctx.beginPath();ctx.arc(ex,ey,Math.max(1,r*.11),0,Math.PI*2);ctx.fill()}
+if(g.role===2){ctx.beginPath();ctx.moveTo(r*1.45,0);ctx.lineTo(r*.8,-r*.45);ctx.lineTo(r*.8,r*.45);ctx.closePath();ctx.fillStyle='#ff5577';ctx.fill()}
+ctx.restore()}
 function drawLife(){background();structuresCount=drawStructures();for(const f of food)drawPlant(f);for(const a of agents)drawCreature(a)}
 function drawMilkdrop(){background();ctx.save();ctx.translate(W/2,H/2);ctx.globalCompositeOperation='lighter';let pulse=level*+$('react').value;for(let ring=0;ring<13;ring++){ctx.beginPath();for(let i=0;i<=420;i++){let a=i/420*Math.PI*2,r=(ring+1)*Math.min(W,H)*(.018+pulse*.009)*(1+.12*Math.sin(a*(4+ring%5)+sim*1.5+ring)+.12*Math.sin(a*9-sim*2)*mid);let x=Math.cos(a+sim*.1)*r,y=Math.sin(a)*r*(.72+.08*Math.sin(sim+ring));if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.strokeStyle='hsla('+(190+ring*17+sim*18)%360+',100%,'+(55+treble*22)+'%,'+(.3+level*.45)+')';ctx.lineWidth=1.2+level*2;ctx.shadowBlur=12+level*28;ctx.shadowColor=ctx.strokeStyle;ctx.stroke()}ctx.restore()}
 function drawTunnel(){background();ctx.save();ctx.translate(W/2,H/2);ctx.globalCompositeOperation='lighter';let pulse=level*+$('react').value;for(let i=0;i<38;i++){let z=((i/38+sim*.13*(1+bass))%1),r=(1-z)*Math.max(W,H)*.75+5;ctx.beginPath();ctx.ellipse(0,0,r,r*.62,sim*.08+i*.07,0,Math.PI*2);ctx.strokeStyle='hsla('+(180+i*8+sim*12)%360+',100%,65%,'+(1-z)*(.35+level*.5)+')';ctx.lineWidth=1+z*2+pulse*2;ctx.shadowBlur=10+pulse*20;ctx.stroke()}ctx.restore()}
@@ -156,6 +165,7 @@ $('count').onchange=()=>{$('count').value=clamp(+$('count').value||90,10,400);re
 $('audio').addEventListener('error',()=>{$('trackname').textContent='Ez a fájl most nem érhető el. Válassz másik zenét.'});
 window.addEventListener('resize',resize);resize();reset();$('audio').volume=.75;requestAnimationFrame(frame);
 })();
+
 
 
 
